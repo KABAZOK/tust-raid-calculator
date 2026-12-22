@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор рейда Rust</title>
+    <style>
+        :root {
+            --bg-color: #1e1e1e;
+            --card-bg: #2b2b2b;
+            --accent-orange: #ff8f00;
+            --text-main: #e0e0e0;
+            --text-dim: #888;
+            --input-bg: #3a3a3a;
+            --input-border: #555;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 10px;
+        }
+
+        h1 { font-size: 1.4rem; margin-bottom: 5px; }
+        .subtitle { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 20px; }
+
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background-color: var(--accent-orange);
+            color: #000;
+            box-shadow: 0 4px 12px rgba(255, 143, 0, 0.3);
+        }
+
+        .tab-btn.inactive { background-color: var(--card-bg); color: var(--text-dim); }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            color: var(--accent-orange);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .group-label {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 14px 0 4px 0;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+        }
+
+        .input-row:last-child { border-bottom: none; }
+
+        .label-col { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+
+        .input-wrap { display: flex; align-items: center; gap: 6px; }
+
+        .input-col {
+            width: 70px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: white;
+            padding: 8px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .input-col:focus { border-color: var(--accent-orange); }
+
+        .unit { color: var(--text-dim); font-size: 0.85rem; }
+
+        .expl-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .expl-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px 6px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .expl-btn.active {
+            background-color: var(--accent-orange);
+            color: #000;
+            border-color: var(--accent-orange);
+            box-shadow: 0 4px 12px rgba(255, 143, 0, 0.3);
+        }
+
+        .expl-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #333;
+            font-size: 0.95rem;
+        }
+
+        .expl-line:last-child { border-bottom: none; }
+        .expl-line .val { font-weight: 700; color: var(--accent-orange); }
+        .expl-line .impossible { font-weight: 700; color: var(--accent-red, #ff4d4d); }
+
+        .res-badge {
+            display: inline-block;
+            background-color: #3a3a3a;
+            color: var(--text-main);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .res-badge.orange { background-color: #4a3a00; color: var(--accent-orange); }
+
+        .btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid #444;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .hint { margin-top: 10px; color: var(--text-dim); font-size: 0.8rem; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Калькулятор рейда Rust</h1>
+    <div class="subtitle">Данные пользователя</div>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="btn-raid" onclick="switchTab('raid')">💥 Рейд</button>
+        <button class="tab-btn inactive" id="btn-craft" onclick="switchTab('craft')">🛠 Крафт</button>
+    </div>
+
+    <!-- Вкладка РЕЙД -->
+    <div id="tab-raid">
+        <div class="card">
+            <div class="card-title">Выбор взрывчатки</div>
+            <div class="expl-row">
+                <button class="expl-btn active" id="expl-c4" onclick="selectExpl('c4')">C4</button>
+                <button class="expl-btn" id="expl-rocket" onclick="selectExpl('rocket')">Ракета</button>
+                <button class="expl-btn" id="expl-efka" onclick="selectExpl('efka')">ЭФКА</button>
+                <button class="expl-btn" id="expl-satchel" onclick="selectExpl('satchel')">Сачель</button>
+                <button class="expl-btn" id="expl-grenade" onclick="selectExpl('grenade')">Граната</button>
+            </div>
+            <div class="hint" id="expl-hint"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Цели для рейда (количество шт)</div>
+
+            <div class="group-label">Двери</div>
+            <div class="input-row"><div class="label-col"><span>Деревянная дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-wood-door" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Двойная деревянная дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-wood-door-double" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Металлическая дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-metal-door" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Двойная металлическая дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-metal-door-double" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Гаражная дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-garage-door" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>МВК дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-armored-door" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Двойная МВК дверь</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-armored-door-double" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+
+            <div class="group-label">Стены</div>
+            <div class="input-row"><div class="label-col"><span>Деревянная стена</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-wood-wall" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Каменная стена</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-stone-wall" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Металлическая стена</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-metal-wall" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>МВК стена</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-armored-wall" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+
+            <div class="group-label">Решётки и люки</div>
+            <div class="input-row"><div class="label-col"><span>Решётка</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-mesh-wall" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Решётка с дверью</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-mesh-door" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Металлический люк</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-metal-trap" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>МВК люк</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-armored-trap" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+
+            <div class="group-label">Фундаменты</div>
+            <div class="input-row"><div class="label-col"><span>Деревянный фундамент</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-wood-foundation" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Каменный фундамент</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-stone-foundation" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Металлический фундамент</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-metal-foundation" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>МВК фундамент</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-armored-foundation" min="0" oninput="calculateRaid()"><span class="unit">шт</span></div></div>
+
+            <div class="hint" style="margin-top: 15px;">
+                <button class="btn" onclick="resetRaid()">Очистить ввод</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title" id="raid-list-title">Нужно взрывчатки</div>
+            <div id="raid-explosive-list"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Полные траты</div>
+            <div id="raid-resources-display" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+    </div>
+
+    <!-- Вкладка КРАФТ -->
+    <div id="tab-craft" class="hidden">
+        <div class="card">
+            <div class="card-title">Сколько нужно крафтить</div>
+            <div class="input-row"><div class="label-col"><span>C4</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-c4-craft" min="0" oninput="calculateCraft()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Ракета</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-rocket-craft" min="0" oninput="calculateCraft()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>ЭФКА</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-efka-craft" min="0" oninput="calculateCraft()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Сачель</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-satchel-craft" min="0" oninput="calculateCraft()"><span class="unit">шт</span></div></div>
+            <div class="input-row"><div class="label-col"><span>Самодельная граната</span></div><div class="input-wrap"><input type="number" class="input-col" id="inp-grenade-craft" min="0" oninput="calculateCraft()"><span class="unit">шт</span></div></div>
+            <div class="hint">Просто впишите количество — без постройки. Ресурсы суммируются со всех строк.</div>
+            <div class="hint"><button class="btn" onclick="resetCraft()">Очистить ввод</button></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Полные траты</div>
+            <div id="craft-resources-display" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- ПОСТРОЙКИ: HP (гаражная дверь = 600) ---
+        var BUILDINGS = [
+            { id: 'wood-door',           name: 'Деревянная дверь',           hp: 200 },
+            { id: 'wood-door-double',    name: 'Двойная деревянная дверь',   hp: 200 },
+            { id: 'metal-door',          name: 'Металлическая дверь',        hp: 400 },
+            { id: 'metal-door-double',   name: 'Двойная металлическая дверь',hp: 500 },
+            { id: 'garage-door',         name: 'Гаражная дверь',             hp: 600 },
+            { id: 'armored-door',        name: 'МВК дверь',                  hp: 800 },
+            { id: 'armored-door-double', name: 'Двойная МВК дверь',          hp: 800 },
+            { id: 'wood-wall',           name: 'Деревянная стена',           hp: 200 },
+            { id: 'stone-wall',          name: 'Каменная стена',             hp: 400 },
+            { id: 'metal-wall',          name: 'Металлическая стена',        hp: 800 },
+            { id: 'armored-wall',        name: 'МВК стена',                  hp: 1600 },
+            { id: 'mesh-wall',           name: 'Решётка',                    hp: 100 },
+            { id: 'mesh-door',           name: 'Решётка с дверью',           hp: 70 },
+            { id: 'metal-trap',          name: 'Металлический люк',          hp: 500 },
+            { id: 'armored-trap',        name: 'МВК люк',                    hp: 800 },
+            { id: 'wood-foundation',     name: 'Деревянный фундамент',       hp: 250 },
+            { id: 'stone-foundation',    name: 'Каменный фундамент',         hp: 500 },
+            { id: 'metal-foundation',    name: 'Металлический фундамент',    hp: 1000 },
+            { id: 'armored-foundation',  name: 'МВК фундамент',              hp: 2000 }
+        ];
+
+        // --- УРОН ПО КАЖДОЙ ПОСТРОЙКЕ ---
+        // 0 = взрывчатка не наносит урон этой постройке ("невозможно сломать")
+        var DAMAGE_MATRIX = {
+            c4: {
+                'wood-door': 250, 'wood-door-double': 250, 'metal-door': 250, 'metal-door-double': 250,
+                'garage-door': 250, 'armored-door': 250, 'armored-door-double': 250,
+                'wood-wall': 250, 'stone-wall': 250, 'metal-wall': 250, 'armored-wall': 250,
+                'mesh-wall': 250, 'mesh-door': 250, 'metal-trap': 250, 'armored-trap': 250,
+                'wood-foundation': 250, 'stone-foundation': 250, 'metal-foundation': 250, 'armored-foundation': 250
+            },
+            rocket: {
+                'wood-door': 125, 'wood-door-double': 125, 'metal-door': 125, 'metal-door-double': 125,
+                'garage-door': 125, 'armored-door': 125, 'armored-door-double': 125,
+                'wood-wall': 125, 'stone-wall': 125, 'metal-wall': 125, 'armored-wall': 125,
+                'mesh-wall': 125, 'mesh-door': 125, 'metal-trap': 125, 'armored-trap': 125,
+                'wood-foundation': 125, 'stone-foundation': 125, 'metal-foundation': 125, 'armored-foundation': 125
+            },
+            efka: {
+                'wood-door': 30, 'wood-door-double': 30, 'metal-door': 25, 'metal-door-double': 25,
+                'garage-door': 14, 'armored-door': 14, 'armored-door-double': 14,
+                'wood-wall': 30, 'stone-wall': 25, 'metal-wall': 15, 'armored-wall': 10,
+                'mesh-wall': 25, 'mesh-door': 25, 'metal-trap': 38, 'armored-trap': 23,
+                'wood-foundation': 30, 'stone-foundation': 25, 'metal-foundation': 15, 'armored-foundation': 10
+            },
+            satchel: {
+                'wood-door': 87, 'wood-door-double': 87, 'metal-door': 47, 'metal-door-double': 47,
+                'garage-door': 46, 'armored-door': 46, 'armored-door-double': 46,
+                'wood-wall': 87, 'stone-wall': 47, 'metal-wall': 46, 'armored-wall': 46,
+                'mesh-wall': 47, 'mesh-door': 47, 'metal-trap': 47, 'armored-trap': 46,
+                'wood-foundation': 87, 'stone-foundation': 47, 'metal-foundation': 46, 'armored-foundation': 46
+            },
+            grenade: {
+                'wood-door': 20, 'wood-door-double': 20, 'metal-door': 8, 'metal-door-double': 8,
+                'garage-door': 8, 'armored-door': 8, 'armored-door-double': 8,
+                'wood-wall': 20, 'stone-wall': 8, 'metal-wall': 5,
+                'armored-wall': 0, // самодельная граната не ломает МВК стену
+                'mesh-wall': 8, 'mesh-door': 8, 'metal-trap': 10, 'armored-trap': 7,
+                'wood-foundation': 20, 'stone-foundation': 8, 'metal-foundation': 5,
+                'armored-foundation': 0 // самодельная граната не ломает МВК фундамент
+            }
+        };
+
+        // --- ВЗРЫВЧАТКА И КРАФТ ---
+        var EXPLOSIVES = {
+            c4:      { name: 'C4',      craft: { gunpowder: 100, explosives: 5, cloth: 10, tech: 2 } },
+            rocket:  { name: 'Ракета',  craft: { gunpowder: 50, metal_pipe: 3, explosives: 5 } },
+            efka:    { name: 'ЭФКА',    craft: { gunpowder: 30, metal: 30 } },
+            satchel: { name: 'Сачель',  craft: null }, // 4 гранаты + 2 верёвки
+            grenade: { name: 'Самодельная граната', craft: { gunpowder: 15, scrap: 5, metal: 10 } }
+        };
+
+        var selectedExplosive = 'c4';
+
+        function countOf(id) {
+            var el = document.getElementById('inp-' + id);
+            if (!el) return 0;
+            var val = el.value.trim();
+            if (val === '') return 0;
+            return parseInt(val, 10) || 0;
+        }
+
+        function addCraft(res, count, recipe) {
+            if (!recipe || !count || count <= 0) return;
+            for (var key in recipe) {
+                res[key] = (res[key] || 0) + recipe[key] * count;
+            }
+        }
+
+        function sumCraft(counts) {
+            var res = {};
+            addCraft(res, counts.c4, EXPLOSIVES.c4.craft);
+            addCraft(res, counts.rocket, EXPLOSIVES.rocket.craft);
+            addCraft(res, counts.efka, EXPLOSIVES.efka.craft);
+            addCraft(res, counts.grenade, EXPLOSIVES.grenade.craft);
+
+            // Сачель = 4 самодельные гранаты + 2 верёвки
+            if (counts.satchel > 0) {
+                // Показываем в тратах сами гранаты и верёвки как компоненты
+                res.grenades = (res.grenades || 0) + counts.satchel * 4;
+                res.ropes    = (res.ropes || 0)    + counts.satchel * 2;
+
+                // Ресурсы на гранаты внутри сачеля
+                addCraft(res, counts.satchel * 4, EXPLOSIVES.grenade.craft);
+                // Ресурсы на верёвки: 1 верёвка = 12 ткани
+                res.cloth = (res.cloth || 0) + counts.satchel * 2 * 12;
+            }
+
+            // Показываем и отдельно скрафченные гранаты
+            if (counts.grenade > 0) {
+                res.grenades = (res.grenades || 0) + counts.grenade;
+            }
+
+            // Каждая взрывчатка = 15 пороха + 2 топлива + 5 металла
+            if ((res.explosives || 0) > 0) {
+                var ex = res.explosives;
+                res.gunpowder = (res.gunpowder || 0) + ex * 15;
+                res.fuel      = (res.fuel || 0) + ex * 2;
+                res.metal     = (res.metal || 0) + ex * 5;
+            }
+            return res;
+        }
+
+        function powdersToSulfurCoal(gunpowder) {
+            var batches = Math.ceil(gunpowder / 10);
+            return { batches: batches, sulfur: batches * 10, coal: batches * 15 };
+        }
+
+        function renderBadges(containerId, res, counts, explLabel, explTotal) {
+            var box = document.getElementById(containerId);
+            box.innerHTML = '';
+
+            var hasSomething = false;
+            for (var k in counts) { if (counts[k] > 0) { hasSomething = true; break; } }
+
+            if (!hasSomething) {
+                var p = document.createElement('span');
+                p.className = 'res-badge';
+                p.innerText = 'Впишите количество';
+                box.appendChild(p);
+                return;
+            }
+
+            function badge(label, val) {
+                if (!val || val <= 0) return;
+                var s = document.createElement('span');
+                s.className = 'res-badge orange';
+                s.innerText = label + ': ' + val;
+                box.appendChild(s);
+            }
+
+            if (explLabel) badge(explLabel, explTotal);
+
+            var pc = powdersToSulfurCoal(res.gunpowder || 0);
+            if ((res.gunpowder || 0) > 0) badge('порох', res.gunpowder + ' (' + pc.batches + ' партий)');
+            badge('сера', pc.sulfur);
+            badge('уголь', pc.coal);
+            badge('взрывчатка', res.explosives || 0);
+            badge('гранаты', res.grenades || 0);
+            badge('верёвки', res.ropes || 0);
+            badge('металл', res.metal || 0);
+            badge('топливо', res.fuel || 0);
+            badge('трубы', res.metal_pipe || 0);
+            badge('ткань', res.cloth || 0);
+            badge('техмусор', res.tech || 0);
+            badge('скрап', res.scrap || 0);
+        }
+
+        // --- РЕЙД ---
+        function selectExpl(id) {
+            selectedExplosive = id;
+            var keys = ['c4', 'rocket', 'efka', 'satchel', 'grenade'];
+            keys.forEach(function (k) {
+                var btn = document.getElementById('expl-' + k);
+                btn.className = k === id ? 'expl-btn active' : 'expl-btn';
+            });
+            updateExplHint();
+            calculateRaid();
+        }
+
+        function updateExplHint() {
+            var e = EXPLOSIVES[selectedExplosive];
+            var hint = document.getElementById('expl-hint');
+            if (selectedExplosive === 'c4') {
+                hint.innerText = 'C4 — урон 250 по всем постройкам.';
+            } else if (selectedExplosive === 'rocket') {
+                hint.innerText = 'Ракета — урон 125 по всем постройкам.';
+            } else if (selectedExplosive === 'grenade') {
+                hint.innerText = 'Самодельная граната — урон зависит от постройки. МВК стену и МВК фундамент сломать невозможно.';
+            } else {
+                hint.innerText = 'Урон ' + e.name.toLowerCase() + ' зависит от типа постройки — смотрите строки ниже.';
+            }
+        }
+
+        function calculateRaid() {
+            var e = EXPLOSIVES[selectedExplosive];
+            var total = 0;
+            var list = document.getElementById('raid-explosive-list');
+            list.innerHTML = '';
+
+            BUILDINGS.forEach(function (b) {
+                var n = countOf(b.id);
+                if (n <= 0) return;
+
+                var dmg = DAMAGE_MATRIX[selectedExplosive][b.id];
+                var div = document.createElement('div');
+                div.className = 'expl-line';
+
+                if (!dmg || dmg <= 0) {
+                    div.innerHTML = '<span>' + b.name + ' × ' + n + '</span><span class="impossible">невозможно сломать</span>';
+                    list.appendChild(div);
+                    return;
+                }
+
+                var needPerItem = Math.max(1, Math.ceil(b.hp / dmg));
+                var need = needPerItem * n;
+                total += need;
+
+                div.innerHTML = '<span>' + b.name + ' × ' + n + '</span><span class="val">' + need + ' ' + e.name + '</span>';
+                list.appendChild(div);
+            });
+
+            document.getElementById('raid-list-title').innerText = 'Нужно взрывчатки (' + e.name + ')';
+
+            if (total === 0) {
+                var empty = document.createElement('span');
+                empty.className = 'res-badge';
+                empty.innerText = 'Впишите количество построек';
+                list.appendChild(empty);
+            }
+
+            var counts = { c4: 0, rocket: 0, efka: 0, satchel: 0, grenade: 0 };
+            counts[selectedExplosive] = total;
+
+            var res = sumCraft(counts);
+            renderBadges('raid-resources-display', res, counts, e.name, total);
+        }
+
+        // --- КРАФТ ---
+        function calculateCraft() {
+            var counts = {
+                c4: countOf('c4-craft'),
+                rocket: countOf('rocket-craft'),
+                efka: countOf('efka-craft'),
+                satchel: countOf('satchel-craft'),
+                grenade: countOf('grenade-craft')
+            };
+            var res = sumCraft(counts);
+            renderBadges('craft-resources-display', res, counts);
+        }
+
+        // --- УПРАВЛЕНИЕ ---
+        function switchTab(tabName) {
+            document.getElementById('tab-raid').className = tabName === 'raid' ? '' : 'hidden';
+            document.getElementById('tab-craft').className = tabName === 'craft' ? '' : 'hidden';
+            document.getElementById('btn-raid').className = tabName === 'raid' ? 'tab-btn active' : 'tab-btn inactive';
+            document.getElementById('btn-craft').className = tabName === 'craft' ? 'tab-btn active' : 'tab-btn inactive';
+        }
+
+        function resetRaid() {
+            BUILDINGS.forEach(function (b) {
+                var el = document.getElementById('inp-' + b.id);
+                if (el) el.value = '';
+            });
+            calculateRaid();
+        }
+
+        function resetCraft() {
+            ['c4-craft', 'rocket-craft', 'efka-craft', 'satchel-craft', 'grenade-craft'].forEach(function (id) {
+                var el = document.getElementById('inp-' + id);
+                if (el) el.value = '';
+            });
+            calculateCraft();
+        }
+
+        // Инициализация
+        updateExplHint();
+        calculateRaid();
+        calculateCraft();
+    </script>
+</body>
+</html>
